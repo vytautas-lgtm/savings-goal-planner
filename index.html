@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Savings Goal — Demo, not financial advice</title>
+<meta name="description" content="A demo savings goal planner: monthly or phased daily saving, and see when you reach your goal. Not financial advice.">
+<meta name="theme-color" content="#1f6f54">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Savings Goal">
+<style>
+  :root{
+    --paper:#f4efe6; --card:#fffdf8; --ink:#1c2a24; --muted:#5d6b64;
+    --green:#1f6f54; --green-soft:#d9eadf; --amber:#e9a23b; --line:#e0d8c8;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .demo-bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;
+    text-align:center;font-size:13px;font-weight:600;letter-spacing:.04em;padding:8px 12px}
+  .demo-bar span{color:var(--amber)}
+  main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,7vw,44px);
+    line-height:1.1;margin:12px 0 6px;letter-spacing:-.01em}
+  header p{margin:0 0 18px;color:var(--muted);max-width:52ch}
+  .install{display:none;margin:0 0 14px;min-height:44px;padding:8px 16px;font:inherit;font-weight:600;
+    color:#fff;background:var(--green);border:1px solid var(--green);border-radius:999px;cursor:pointer}
+  .install.show{display:inline-block}
+  .grid{display:grid;gap:16px}
+  @media(min-width:760px){.grid{grid-template-columns:1fr 1fr;align-items:start}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .card h2{font-family:Georgia,serif;font-size:20px;margin:0 0 12px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 4px}
+  input[type=text],input[type=number],select{width:100%;min-height:46px;padding:10px 12px;font:inherit;
+    color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px}
+  input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+  .presets button,.mode button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:8px 14px;
+    border-radius:999px;border:1px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
+  .presets button[aria-pressed=true],.mode button[aria-pressed=true]{background:var(--green);color:#fff}
+  .mode{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:4px;background:var(--green-soft);border-radius:999px}
+  .mode button{border-color:transparent;min-height:40px;flex:1}
+  .mode button[aria-pressed=true]{border-color:var(--green)}
+  .slider-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px}
+  .slider-head label{margin:0}
+  .big{font-family:Georgia,serif;font-size:30px;font-weight:700;color:var(--green)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;
+    background:transparent;touch-action:pan-y;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:999px;background:var(--green-soft)}
+  input[type=range]::-moz-range-track{height:10px;border-radius:999px;background:var(--green-soft)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-11px;
+    border-radius:50%;background:var(--green);border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--green);
+    border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:-4px}
+  .exact{margin-top:10px}
+  .result{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .result h2{color:#fff}
+  .goal-date{font-family:Georgia,serif;font-size:clamp(34px,10vw,48px);line-height:1.05;margin:2px 0 4px;color:var(--amber)}
+  .sub{color:#c9d3cd;font-size:15px;margin:0}
+  .bar{height:14px;background:rgba(255,255,255,.16);border-radius:999px;overflow:hidden;margin:16px 0 6px}
+  .bar i{display:block;height:100%;width:0;background:var(--amber);border-radius:999px;transition:width .2s}
+  .bar-label{display:flex;justify-content:space-between;font-size:14px;color:#c9d3cd}
+  .whatif{margin:16px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-size:14px}
+  .whatif b{color:var(--amber)}
+  .breakdown{margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:#c9d3cd}
+  .breakdown li{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown b{color:#fff}
+  .note{font-size:13px;color:var(--muted);margin:10px 0 0}
+  .phase-head{display:flex;align-items:center;justify-content:space-between;margin:14px 0 2px}
+  .phase-head label{margin:0}
+  .phase-list{display:grid;gap:8px;margin-top:6px}
+  .phase{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  .phase-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--green);margin-bottom:6px}
+  .phase-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+  .phase-grid label{margin:0 0 4px;font-size:12px}
+  .phase-grid input,.phase-grid select{min-height:42px;padding:8px 10px}
+  .rm{font:inherit;font-size:12px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);
+    border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer}
+  .rm:hover{color:#9b2c2c;border-color:#9b2c2c}
+  .add-phase,.example{font:inherit;font-size:13px;font-weight:600;color:var(--green);background:transparent;
+    border:1px dashed var(--green);border-radius:999px;padding:8px 14px;min-height:40px;margin-top:10px;cursor:pointer}
+  .example{display:block;width:100%;border-style:solid;margin-top:8px}
+  svg{display:block;width:100%;height:auto}
+  .rules ol{margin:0;padding-left:20px}
+  .rules li{margin:0 0 10px}
+  .rules li b{color:var(--green)}
+  footer{margin-top:22px;font-size:13px;color:var(--muted);text-align:center}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="demo-bar" role="note"><span>DEMO</span> — not financial advice</div>
+<main>
+  <header>
+    <h1>When will I reach my savings goal?</h1>
+    <p>Pick a goal, choose a monthly amount or a custom day-by-day plan, and watch the date move. Made for a first emergency fund, starting from €0.</p>
+    <button class="install" id="installBtn" type="button" hidden>Install as an app</button>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="goal-h">
+      <h2 id="goal-h">Your goal</h2>
+      <div class="presets" role="group" aria-label="Goal presets">
+        <button type="button" data-name="Emergency fund" data-target="1500">Emergency fund €1,500</button>
+        <button type="button" data-name="Laptop" data-target="600">Laptop €600</button>
+        <button type="button" data-name="Long-term savings" data-target="5000">Long-term savings €5,000</button>
+      </div>
+      <label for="name">Goal name</label>
+      <input id="name" type="text" value="Emergency fund" maxlength="40">
+      <div class="row">
+        <div>
+          <label for="target">Target amount (€)</label>
+          <input id="target" type="number" inputmode="decimal" min="1" step="10" value="1500">
+        </div>
+        <div>
+          <label for="saved">Already saved (€)</label>
+          <input id="saved" type="number" inputmode="decimal" min="0" step="10" value="0">
+        </div>
+      </div>
+
+      <div class="mode" role="group" aria-label="Saving mode" style="margin-top:16px">
+        <button type="button" id="modeMonthly" aria-pressed="true">Monthly amount</button>
+        <button type="button" id="modeDaily" aria-pressed="false">By days (phases)</button>
+      </div>
+
+      <div id="monthlyPanel">
+        <div class="slider-head">
+          <label for="monthly">Saved every month</label>
+          <span class="big" id="monthlyOut">€50</span>
+        </div>
+        <input id="monthly" type="range" min="10" max="300" step="5" value="50">
+        <div class="ticks"><span>€10</span><span>€300</span></div>
+        <label class="exact" for="monthlyNum">Or type any monthly amount (€)</label>
+        <input id="monthlyNum" type="number" inputmode="decimal" min="10" max="100000" step="5" value="50">
+      </div>
+
+      <div id="dailyPanel" hidden>
+        <p class="note" style="margin-top:0">Set how much you put aside <b>per day</b> in each stretch. When one stretch ends, the next rate begins — until you hit your target.</p>
+        <div class="phase-head"><label>Phases</label><span class="note" style="margin:0">days or weeks</span></div>
+        <div class="phase-list" id="phaseList"></div>
+        <button type="button" class="add-phase" id="addPhase">+ Add a phase</button>
+        <label for="tailRate">After the last phase, keep saving (€/day, 0 = stop)</label>
+        <input id="tailRate" type="number" inputmode="decimal" min="0" max="100000" step="1" value="0">
+        <button type="button" class="example" id="loadExample">Try €400 example: 3 weeks @ €20/day, then €60/day</button>
+      </div>
+
+      <p class="note">Assumes a <b>0% return</b> — cash under the mattress. No interest, no investment growth, no promises. Add what you already have to "Already saved" to include a starting balance.</p>
+    </section>
+
+    <section class="card result" aria-labelledby="res-h">
+      <h2 id="res-h"><span id="nameOut">Emergency fund</span> reached in</h2>
+      <div class="goal-date" id="dateOut">—</div>
+      <p class="sub" id="monthsOut">—</p>
+      <div class="bar" role="progressbar" aria-label="Saved so far" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
+      <div class="bar-label"><span id="progText">—</span><span id="progPct">—</span></div>
+      <p class="whatif" id="whatif">—</p>
+      <ul class="breakdown" id="breakdown" hidden></ul>
+    </section>
+
+    <section class="card" aria-labelledby="chart-h">
+      <h2 id="chart-h">Balance over time</h2>
+      <svg id="chart" viewBox="0 0 320 190" role="img" aria-label="Savings balance growing until the goal"></svg>
+      <p class="note" id="chartNote"></p>
+    </section>
+
+    <section class="card rules" aria-labelledby="rules-h">
+      <h2 id="rules-h">Rules</h2>
+      <ol>
+        <li><b>Savings = income − expenses.</b> If nothing is left over, the plan needs a smaller monthly amount or lower spending.</li>
+        <li><b>Pay yourself first.</b> Move the monthly amount aside the day money arrives, before spending anything.</li>
+        <li><b>Keep emergency cash separate from long-term investments.</b> Funds such as VWCE can drop 30–40% in the short term, so money you may need soon should stay as cash.</li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="sr-only" id="srSummary" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <footer>Demo — not financial advice. No bank data, no login, no live rates. Everything is calculated on this device from the numbers you type.</footer>
+</main>
+
+<script>
+/*CALC-START*/
+function plan(target, have, monthly){
+  var left = Math.max(0, target - have);
+  return left === 0 ? 0 : Math.ceil(left / monthly);
+}
+function addMonths(date, n){
+  return new Date(date.getFullYear(), date.getMonth() + n, 1);
+}
+function addDays(date, n){
+  var d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function dailyPlan(target, have, phases, tailRate){
+  // phases: [{days:Number, rate:Number}] (days already converted to calendar days)
+  var MAX_DAYS = 3650;
+  var series = [have];
+  var day = 0, balance = have;
+  var reachedDay = have >= target ? 0 : null;
+  var breaks = [], used = [];
+  function run(days, rate, label){
+    var n = Math.max(0, Math.min(Math.floor(days), MAX_DAYS - day));
+    var startDay = day, startBalance = balance;
+    for (var i = 0; i < n && reachedDay === null; i++){
+      balance += rate;
+      day++;
+      series.push(balance);
+      if (balance >= target) reachedDay = day;
+    }
+    used.push({
+      label: label, rate: rate, plannedDays: n, elapsedDays: day - startDay,
+      added: balance - startBalance, balance: balance,
+      startDay: startDay, endDay: day, reached: reachedDay !== null && reachedDay > startDay && reachedDay <= day
+    });
+    breaks.push(day);
+  }
+  for (var p = 0; p < phases.length && reachedDay === null; p++)
+    run(phases[p].days, phases[p].rate, 'Phase ' + (p + 1));
+  if (reachedDay === null && tailRate > 0) run(MAX_DAYS - day, tailRate, 'Ongoing');
+  return {
+    series: series,
+    reachedDay: reachedDay,
+    days: reachedDay === null ? day : reachedDay,
+    finalBalance: balance,
+    breaks: breaks,
+    used: used,
+    maxDays: MAX_DAYS
+  };
+}
+/*CALC-END*/
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var eur = function(n){ return '€' + Math.round(n).toLocaleString('en-IE'); };
+  var monthYear = function(d, short){
+    return d.toLocaleDateString('en-GB', {month: short ? 'short' : 'long', year: 'numeric'});
+  };
+  var dayDate = function(d){
+    return d.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
+  };
+  var num = function(el, min){
+    var raw = String(el.value).trim();
+    var v = parseFloat(raw);
+    return isFinite(v) ? Math.max(min, v) : min;
+  };
+  var plural = function(n){ return n + (n === 1 ? ' month' : ' months'); };
+  var daySpan = function(n){
+    var w = Math.floor(n / 7), d = n % 7, parts = [];
+    if (w) parts.push(w + (w === 1 ? ' week' : ' weeks'));
+    if (d) parts.push(d + (d === 1 ? ' day' : ' days'));
+    return parts.length ? parts.join(' ') : '0 days';
+  };
+  var announceTimer = null;
+  var mode = 'monthly';
+  var phases = [
+    { len: 3, unit: 'weeks', rate: 20 },
+    { len: 30, unit: 'days', rate: 60 }
+  ];
+
+  function phaseDays(p){
+    var v = parseFloat(p.len);
+    var n = isFinite(v) ? Math.max(1, Math.floor(v)) : 1;
+    return Math.min(3650, n * (p.unit === 'weeks' ? 7 : 1));
+  }
+  function canonicalPhases(){
+    return phases.map(function(p){ return { days: Math.min(3650, phaseDays(p)), rate: Math.max(0, isFinite(parseFloat(p.rate)) ? parseFloat(p.rate) : 0) }; });
+  }
+  function tailValue(){ return Math.min(100000, Math.max(0, num($('tailRate'), 0))); }
+
+  function renderPhases(){
+    var list = $('phaseList');
+    list.innerHTML = '';
+    phases.forEach(function(p, idx){
+      var box = document.createElement('div');
+      box.className = 'phase';
+      var top = document.createElement('div');
+      top.className = 'phase-top';
+      var title = document.createElement('span');
+      title.textContent = 'Phase ' + (idx + 1);
+      top.appendChild(title);
+      if (phases.length > 1){
+        var rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'rm'; rm.textContent = 'Remove';
+        rm.setAttribute('aria-label', 'Remove phase ' + (idx + 1));
+        rm.addEventListener('click', function(){
+          phases.splice(idx, 1); renderPhases(); update();
+        });
+        top.appendChild(rm);
+      }
+      box.appendChild(top);
+      var grid = document.createElement('div');
+      grid.className = 'phase-grid';
+      var lenWrap = document.createElement('div');
+      var lenLab = document.createElement('label');
+      lenLab.textContent = 'For'; lenLab.setAttribute('for', 'p-len-' + idx);
+      var len = document.createElement('input');
+      len.id = 'p-len-' + idx; len.type = 'number'; len.min = '1'; len.max = '3650'; len.step = '1';
+      len.value = p.len; len.setAttribute('inputmode', 'numeric');
+      len.addEventListener('input', function(){
+        p.len = Math.max(1, Math.min(3650, num(len, 1)));
+        update();
+      });
+      lenWrap.appendChild(lenLab); lenWrap.appendChild(len);
+      var unitWrap = document.createElement('div');
+      var unitLab = document.createElement('label');
+      unitLab.textContent = 'Unit'; unitLab.setAttribute('for', 'p-unit-' + idx);
+      var unit = document.createElement('select');
+      unit.id = 'p-unit-' + idx;
+      ['days','weeks'].forEach(function(u){
+        var o = document.createElement('option'); o.value = u; o.textContent = u; unit.appendChild(o);
+      });
+      unit.value = p.unit;
+      unit.addEventListener('change', function(){
+        var want = unit.value;
+        if (want === 'days' && p.unit === 'weeks') p.len = Math.min(3650, p.len * 7);
+        else if (want === 'weeks' && p.unit === 'days' && p.len % 7 === 0) p.len = p.len / 7;
+        else want = p.unit;
+        p.unit = want;
+        renderPhases(); update();
+      });
+      unitWrap.appendChild(unitLab); unitWrap.appendChild(unit);
+      var rateWrap = document.createElement('div');
+      var rateLab = document.createElement('label');
+      rateLab.textContent = 'Save (€ per day)'; rateLab.setAttribute('for', 'p-rate-' + idx);
+      var rate = document.createElement('input');
+      rate.id = 'p-rate-' + idx; rate.type = 'number'; rate.min = '0'; rate.max = '100000'; rate.step = '1';
+      rate.value = p.rate; rate.setAttribute('inputmode', 'decimal');
+      rate.addEventListener('input', function(){
+        p.rate = Math.max(0, isFinite(parseFloat(rate.value)) ? parseFloat(rate.value) : 0);
+        update();
+      });
+      rateWrap.appendChild(rateLab); rateWrap.appendChild(rate);
+      grid.appendChild(lenWrap); grid.appendChild(unitWrap); grid.appendChild(rateWrap);
+      box.appendChild(grid);
+      list.appendChild(box);
+    });
+  }
+
+  function setMode(next){
+    mode = next;
+    $('modeMonthly').setAttribute('aria-pressed', String(mode === 'monthly'));
+    $('modeDaily').setAttribute('aria-pressed', String(mode === 'daily'));
+    $('monthlyPanel').hidden = mode !== 'monthly';
+    $('dailyPanel').hidden = mode !== 'daily';
+    $('chart-h').textContent = mode === 'daily' ? 'Balance, day by day' : 'Balance, month by month';
+    $('breakdown').hidden = mode !== 'daily';
+    update();
+  }
+
+  function drawChart(have, monthly, target, months, today){
+    var W = 320, H = 190, L = 44, R = 12, T = 14, B = 26;
+    var end = have + months * monthly;
+    var yMax = Math.max(target, end, 1);
+    var x = function(i){ return L + (months ? i / months : 0) * (W - L - R); };
+    var y = function(v){ return H - B - (v / yMax) * (H - T - B); };
+    var pts = [];
+    for (var i = 0; i <= months; i++) pts.push(x(i).toFixed(1) + ',' + y(have + i * monthly).toFixed(1));
+    var s = '';
+    s += '<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="#e0d8c8"/>';
+    s += '<line x1="'+L+'" y1="'+y(target)+'" x2="'+(W-R)+'" y2="'+y(target)+'" stroke="#e9a23b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    s += '<text x="'+(L-6)+'" y="'+(y(target)+4)+'" text-anchor="end" font-size="10" fill="#5d6b64">'+eur(target)+'</text>';
+    s += '<text x="'+(L-6)+'" y="'+(H-B+4)+'" text-anchor="end" font-size="10" fill="#5d6b64">€0</text>';
+    if (months > 0){
+      s += '<polygon fill="#d9eadf" points="'+x(0)+','+(H-B)+' '+pts.join(' ')+' '+x(months)+','+(H-B)+'"/>';
+      s += '<polyline fill="none" stroke="#1f6f54" stroke-width="2.5" stroke-linejoin="round" points="'+pts.join(' ')+'"/>';
+      if (months <= 36) for (var j = 0; j <= months; j++)
+        s += '<circle cx="'+x(j).toFixed(1)+'" cy="'+y(have + j * monthly).toFixed(1)+'" r="2.4" fill="#1f6f54"/>';
+      s += '<text x="'+L+'" y="'+(H-8)+'" font-size="10" fill="#5d6b64">Now</text>';
+      s += '<text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="10" fill="#5d6b64">'+monthYear(addMonths(today, months), true)+'</text>';
+    } else {
+      s += '<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="13" fill="#1f6f54">Goal already reached</text>';
+    }
+    $('chart').innerHTML = s;
+    $('chartNote').textContent = months > 0
+      ? 'Starts at ' + eur(have) + ', adds ' + eur(monthly) + ' each month, ends at ' + eur(end) + ' after ' + plural(months) + '. Dashed line = target.'
+      : 'You already have ' + eur(have) + ' against a target of ' + eur(target) + '.';
+  }
+
+  function drawDailyChart(dplan, target, today, phaseDesc){
+    var W = 320, H = 190, L = 44, R = 12, T = 14, B = 26;
+    var totalDays = Math.max(dplan.days, 1);
+    var end = dplan.series[dplan.series.length - 1];
+    var yMax = Math.max(target, end, 1);
+    var x = function(d){ return L + (d / totalDays) * (W - L - R); };
+    var y = function(v){ return H - B - (v / yMax) * (H - T - B); };
+    var last = dplan.series.length - 1;
+    var stride = Math.max(1, Math.ceil(last / 60));
+    var idxs = [];
+    for (var i = 0; i <= last; i += stride) idxs.push(i);
+    if (idxs[idxs.length - 1] !== last) idxs.push(last);
+    var pts = idxs.map(function(d){ return x(d).toFixed(1) + ',' + y(dplan.series[d]).toFixed(1); });
+    var s = '';
+    s += '<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="#e0d8c8"/>';
+    s += '<line x1="'+L+'" y1="'+y(target)+'" x2="'+(W-R)+'" y2="'+y(target)+'" stroke="#e9a23b" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    s += '<text x="'+(L-6)+'" y="'+(y(target)+4)+'" text-anchor="end" font-size="10" fill="#5d6b64">'+eur(target)+'</text>';
+    s += '<text x="'+(L-6)+'" y="'+(H-B+4)+'" text-anchor="end" font-size="10" fill="#5d6b64">€0</text>';
+    dplan.breaks.forEach(function(b){
+      if (b > 0 && b < totalDays)
+        s += '<line x1="'+x(b).toFixed(1)+'" y1="'+T+'" x2="'+x(b).toFixed(1)+'" y2="'+(H-B)+'" stroke="#e0d8c8" stroke-dasharray="3 3"/>';
+    });
+    s += '<polygon fill="#d9eadf" points="'+x(0)+','+(H-B)+' '+pts.join(' ')+' '+x(last)+','+(H-B)+'"/>';
+    s += '<polyline fill="none" stroke="#1f6f54" stroke-width="2.5" stroke-linejoin="round" points="'+pts.join(' ')+'"/>';
+    s += '<text x="'+L+'" y="'+(H-8)+'" font-size="10" fill="#5d6b64">Now</text>';
+    s += '<text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="10" fill="#5d6b64">Day '+totalDays+'</text>';
+    $('chart').innerHTML = s;
+    $('chartNote').textContent = phaseDesc + ' Dashed line = target; vertical dotted lines = phase changes.';
+  }
+
+  function showEmptyChart(){
+    $('chart').innerHTML = '<text x="160" y="100" text-anchor="middle" font-size="13" fill="#5d6b64">Enter a target amount to see the plan</text>';
+    $('chartNote').textContent = '';
+    $('breakdown').innerHTML = '';
+  }
+
+  function announce(text){
+    if (announceTimer) clearTimeout(announceTimer);
+    announceTimer = setTimeout(function(){ $('srSummary').textContent = text; }, 600);
+  }
+
+  function renderBreakdown(dplan, target){
+    var ul = $('breakdown');
+    ul.innerHTML = '';
+    if (dplan.reachedDay === 0){
+      var li = document.createElement('li');
+      li.textContent = 'Already saved ' + eur(dplan.finalBalance) + ' of ' + eur(target) + '.';
+      ul.appendChild(li);
+      return;
+    }
+    dplan.used.forEach(function(u){
+      if (u.elapsedDays <= 0) return;
+      var li = document.createElement('li');
+      var range = 'days ' + (u.startDay + 1) + '–' + u.endDay;
+      var txt = u.label + ' · ' + range + ' · ' + eur(u.rate) + '/day → +' + eur(u.added);
+      if (u.reached) txt += ' (target reached)';
+      li.textContent = txt;
+      ul.appendChild(li);
+    });
+    if (dplan.reachedDay === null){
+      var short = document.createElement('li');
+      short.textContent = 'Short by ' + eur(Math.max(0, target - dplan.finalBalance)) + ' after ' + daySpan(dplan.days) + '.';
+      ul.appendChild(short);
+    }
+  }
+
+  function updateDaily(target, have, today){
+    var cp = canonicalPhases();
+    var tail = tailValue();
+    var dplan = dailyPlan(target, have, cp, tail);
+    var bumped = dailyPlan(target, have, cp.map(function(p){ return {days: p.days, rate: p.rate + 10}; }), tail > 0 ? tail + 10 : 0);
+
+    var descParts = [];
+    cp.forEach(function(p, i){
+      if (p.days > 0) descParts.push(eur(p.rate) + '/day for ' + daySpan(p.days));
+    });
+    if (tail > 0) descParts.push('then ' + eur(tail) + '/day ongoing');
+    var phaseDesc = 'Starts at ' + eur(have) + ': ' + (descParts.join(', ') || '€0/day') + '.';
+
+    $('monthlyOut').textContent = eur(cp.length ? cp[0].rate : 0) + '/day';
+    if (dplan.reachedDay === 0){
+      $('dateOut').textContent = 'Done!';
+      $('monthsOut').textContent = 'You already have the full amount.';
+      $('whatif').textContent = 'What if: nothing more to save for this goal.';
+    } else if (dplan.reachedDay !== null){
+      $('dateOut').textContent = dayDate(addDays(today, dplan.reachedDay));
+      $('monthsOut').textContent = daySpan(dplan.reachedDay) + ' to go (day ' + dplan.reachedDay + ')';
+      if (bumped.reachedDay !== null && bumped.reachedDay < dplan.reachedDay){
+        $('whatif').innerHTML = 'What if: <b>+€10/day</b> in every phase → reached <b>' + (dplan.reachedDay - bumped.reachedDay) + ' days earlier</b> (' + dayDate(addDays(today, bumped.reachedDay)) + ').';
+      } else {
+        $('whatif').innerHTML = 'What if: <b>+€10/day</b> in every phase → same day, the date does not move.';
+      }
+    } else {
+      var short = Math.max(0, target - dplan.finalBalance);
+      $('dateOut').textContent = 'Not reached';
+      $('monthsOut').textContent = eur(short) + ' short after ' + daySpan(dplan.days) + ' — add a phase or set an ongoing €/day.';
+      $('whatif').innerHTML = bumped.reachedDay !== null
+        ? 'What if: <b>+€10/day</b> in every phase → reached on <b>' + dayDate(addDays(today, bumped.reachedDay)) + '</b> (' + daySpan(bumped.reachedDay) + ').'
+        : 'What if: <b>+€10/day</b> → still ' + eur(Math.max(0, target - bumped.finalBalance)) + ' short after ' + daySpan(bumped.days) + '.';
+    }
+    drawDailyChart(dplan, target, today, phaseDesc);
+    renderBreakdown(dplan, target);
+    announce(dplan.reachedDay === 0
+      ? $('nameOut').textContent + ' goal already reached.'
+      : dplan.reachedDay !== null
+        ? $('nameOut').textContent + ' reached on ' + $('dateOut').textContent + ', ' + daySpan(dplan.reachedDay) + ' to go.'
+        : $('nameOut').textContent + ' not reached within ' + daySpan(dplan.days) + ', ' + eur(Math.max(0, target - dplan.finalBalance)) + ' short.');
+  }
+
+  function update(){
+    var name = $('name').value.trim() || 'Goal';
+    $('nameOut').textContent = name;
+
+    var targetRaw = String($('target').value).trim();
+    var targetNum = parseFloat(targetRaw);
+    var validTarget = targetRaw !== '' && isFinite(targetNum) && targetNum > 0;
+
+    var have = num($('saved'), 0);
+    var monthly = Math.min(100000, Math.max(10, num($('monthlyNum'), 10)));
+    var today = new Date();
+
+    if (!validTarget){
+      $('monthlyOut').textContent = mode === 'daily' ? '—' : eur(monthly);
+      $('dateOut').textContent = '—';
+      $('monthsOut').textContent = 'Enter a target amount above to see your date.';
+      $('barFill').style.width = '0%';
+      $('bar').setAttribute('aria-valuenow', '0');
+      $('progText').textContent = '—';
+      $('progPct').textContent = '—';
+      $('whatif').textContent = '—';
+      showEmptyChart();
+      announce(name + ': enter a target amount.');
+      updatePresets($('name').value, NaN);
+      return;
+    }
+
+    var target = targetNum;
+    $('barFill').style.width = Math.min(100, have / target * 100) + '%';
+    $('bar').setAttribute('aria-valuenow', Math.round(Math.min(100, have / target * 100)));
+    $('bar').setAttribute('aria-valuetext', Math.round(Math.min(100, have / target * 100)) + '% saved');
+    $('progText').textContent = eur(have) + ' of ' + eur(target);
+    $('progPct').textContent = Math.round(Math.min(100, have / target * 100)) + '%';
+
+    if (mode === 'daily'){
+      $('breakdown').hidden = false;
+      updateDaily(target, have, today);
+    } else {
+      $('breakdown').hidden = true;
+      $('breakdown').innerHTML = '';
+      var months = plan(target, have, monthly);
+      var faster = plan(target, have, monthly + 25);
+      var diff = months - faster;
+      $('monthlyOut').textContent = eur(monthly);
+      $('dateOut').textContent = months === 0 ? 'Done!' : monthYear(addMonths(today, months));
+      var yrs = Math.floor(months / 12), mo = months % 12;
+      $('monthsOut').textContent = months === 0 ? 'You already have the full amount.'
+        : plural(months) + ' to go' + (yrs ? ' (' + yrs + ' yr' + (mo ? ' ' + mo + ' mo' : '') + ')' : '');
+      $('whatif').innerHTML = months === 0 ? 'What if: nothing more to save for this goal.'
+        : diff > 0
+          ? 'What if: <b>+€25/month</b> → date moves earlier by <b>' + plural(diff) + '</b> (' + monthYear(addMonths(today, faster)) + ').'
+          : 'What if: <b>+€25/month</b> → same month, the date does not move.';
+      drawChart(have, monthly, target, months, today);
+      announce(months === 0
+        ? name + ' goal already reached.'
+        : name + ' reached in ' + monthYear(addMonths(today, months)) + ', ' + plural(months) + ' to go.');
+    }
+
+    updatePresets($('name').value, target);
+  }
+
+  function updatePresets(nameValue, target){
+    var btns = document.querySelectorAll('.presets button');
+    for (var i = 0; i < btns.length; i++)
+      btns[i].setAttribute('aria-pressed',
+        String(btns[i].dataset.name === nameValue && +btns[i].dataset.target === target));
+  }
+
+  ['name','target','saved','monthlyNum','tailRate'].forEach(function(id){
+    $(id).addEventListener('input', update);
+  });
+
+  $('monthly').addEventListener('input', function(){
+    $('monthlyNum').value = $('monthly').value;
+    update();
+  });
+  $('monthlyNum').addEventListener('input', function(){
+    var v = parseFloat($('monthlyNum').value);
+    if (isFinite(v)) $('monthly').value = Math.min(300, Math.max(10, v));
+    update();
+  });
+  $('monthlyNum').addEventListener('blur', function(){
+    var v = Math.min(100000, Math.max(10, num($('monthlyNum'), 10)));
+    $('monthlyNum').value = v;
+    update();
+  });
+
+  $('modeMonthly').addEventListener('click', function(){ setMode('monthly'); });
+  $('modeDaily').addEventListener('click', function(){ setMode('daily'); });
+  $('addPhase').addEventListener('click', function(){
+    if (phases.length >= 12) return;
+    phases.push({ len: 30, unit: 'days', rate: 50 });
+    renderPhases(); update();
+  });
+  $('loadExample').addEventListener('click', function(){
+    $('name').value = 'Example €400';
+    $('target').value = '400';
+    $('saved').value = '0';
+    phases = [
+      { len: 3, unit: 'weeks', rate: 20 },
+      { len: 30, unit: 'days', rate: 60 }
+    ];
+    $('tailRate').value = '60';
+    renderPhases();
+    setMode('daily');
+  });
+
+  document.querySelectorAll('.presets button').forEach(function(b){
+    b.addEventListener('click', function(){
+      $('name').value = b.dataset.name;
+      $('target').value = b.dataset.target;
+      update();
+    });
+  });
+
+  // PWA install prompt
+  var deferredPrompt = null;
+  var installBtn = $('installBtn');
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.hidden = false;
+    installBtn.classList.add('show');
+  });
+  installBtn.addEventListener('click', function(){
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.finally(function(){
+      deferredPrompt = null;
+      installBtn.hidden = true;
+      installBtn.classList.remove('show');
+    });
+  });
+  window.addEventListener('appinstalled', function(){
+    installBtn.hidden = true;
+    installBtn.classList.remove('show');
+  });
+
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+
+  renderPhases();
+  update();
+})();
+</script>
+</body>
+</html>
